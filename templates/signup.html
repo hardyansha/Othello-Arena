@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head><title>Othello Signup</title></head>
+<body style="margin:0; background:linear-gradient(135deg,#1e7a3a,#3cb371); height:100vh; display:flex; align-items:center; justify-content:center; font-family:Arial;">
+    <div style="width:350px; background:white; padding:40px; border-radius:20px; text-align:center; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+        <h1 style="color:#1e7a3a; margin:0 0 10px 0;">OTHELLO GAME</h1>
+        <hr style="border:0; border-top:1px solid #eee; margin-bottom:20px;">
+        
+        {% if error %}
+        <div style="background: #ffebee; color: #d32f2f; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; border: 1px solid #ffcdd2; font-weight: bold;">
+            {{ error }}
+        </div>
+        {% endif %}
+        
+        <form method="POST" action="/signup">
+            <input type="text" name="username" placeholder="Username" required style="width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box;">
+
+            <input type="password" name="password" placeholder="Create Password" required style="width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box;">
+            
+            <div style="display:flex; justify-content:center; align-items:center; gap:15px; margin:20px 0; color:black;">
+                <b>Register as:</b>
+                <label style="display:flex; align-items:center; cursor:pointer;">
+                    <input type="radio" name="role" value="player" checked style="width:auto; margin-right:5px; accent-color: #1e7a3a;"> Player
+                </label>
+                <label style="display:flex; align-items:center; cursor:pointer;">
+                    <input type="radio" name="role" value="admin" style="width:auto; margin-right:5px; accent-color: #1e7a3a;"> Admin
+                </label>
+            </div>
+            
+            <button type="submit" style="width:100%; padding:12px; border:none; border-radius:8px; background:#1e7a3a; color:white; font-size:16px; font-weight:bold; cursor:pointer;">Register Now</button>
+        </form>
+        
+        <p style="margin-top:20px;">Have account? <a href="/" style="color:#1e7a3a; text-decoration:none; font-weight:bold;">Login</a></p>
+    </div>
+</body>
+</html>

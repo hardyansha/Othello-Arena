@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Othello | Multiplayer Live</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        :root { --neon: #2ecc71; --gold: #f1c40f; --bg: #050a07; --red: #e74c3c; }
+        body { background: radial-gradient(circle, #1a4a2e, #050a07); color: white; font-family: 'Orbitron', sans-serif; margin: 0; display: flex; height: 100vh; align-items: center; justify-content: center; overflow: hidden; }
+        .wrapper { display: flex; gap: 40px; background: rgba(0,0,0,0.6); padding: 30px; border-radius: 20px; border: 1px solid var(--neon); backdrop-filter: blur(10px); }
+        .side { width: 260px; text-align: center; }
+        .status-box { background: #000; padding: 15px; border-radius: 8px; border: 1px solid var(--neon); margin-bottom: 15px; font-size: 14px; min-height: 50px; display: flex; align-items: center; justify-content: center; border-width: 2px; transition: 0.3s; }
+        #board { display: grid; grid-template-columns: repeat(8, 65px); grid-template-rows: repeat(8, 65px); gap: 4px; background: #0a3d19; padding: 10px; border-radius: 10px; border: 5px solid #052610; }
+        .cell { width: 65px; height: 65px; background: #1e7a3a; display: flex; align-items: center; justify-content: center; position: relative; cursor: pointer; transition: 0.2s; }
+        .cell:hover { background: #27ae60; }
+        .disc { width: 50px; height: 50px; border-radius: 50%; transform: scale(0); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .black { background: #111; transform: scale(1); box-shadow: 0 0 10px #000; }
+        .white { background: #fff; transform: scale(1); box-shadow: 0 0 10px #fff; }
+        .hint::after { content: ''; width: 14px; height: 14px; background: rgba(241, 196, 15, 0.4); border-radius: 50%; }
+        
+        .my-info { border: 2px solid var(--gold); padding: 10px; border-radius: 10px; margin-bottom: 10px; background: rgba(0,0,0,0.4); }
+        .opponent-info { border: 2px solid var(--neon); padding: 10px; border-radius: 10px; margin-bottom: 10px; background: rgba(0,0,0,0.4); }
+
+        #chat-box { position:fixed; bottom:20px; left:20px; width:280px; background:rgba(0,0,0,0.9); border:1px solid var(--neon); border-radius:15px; overflow:hidden; display:flex; flex-direction:column; }
+        #chat-messages { height:150px; overflow-y:auto; padding:10px; font-size:13px; border-bottom: 1px solid #222; }
+        #chat-input { background:none; border:none; color:white; padding:12px; width:100%; outline:none; }
+
+        /* RESULT OVERLAY (MENU CARD) */
+        .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+        .menu-card { background: #0a150f; border: 2px solid var(--neon); padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 0 30px rgba(46, 204, 113, 0.2); min-width: 320px; }
+        .btn-return { background: var(--neon); color: black; padding: 12px 20px; border: none; border-radius: 8px; cursor: pointer; font-family: 'Orbitron'; font-weight: bold; width: 100%; font-size: 14px; margin-top: 20px; transition: 0.3s; }
+        .btn-return:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--neon); }
+
+    </style>
+</head>
+<body>
+
+    <div id="result-modal" class="overlay">
+    <div class="menu-card">
+        <h1 id="result-title"
+        style="
+        font-size:38px;
+        margin-top:0;
+        letter-spacing:3px;
+        text-shadow:0 0 18px var(--gold);
+        ">
+        BATTLE OVER
+        </h1>
+        <p id="res-winner"
+        style="
+        font-size:28px;
+        font-weight:bold;
+        color:var(--gold);
+        text-shadow:0 0 20px var(--gold);
+        margin:20px 0;
+        letter-spacing:2px;
+        ">
+        </p>
+        <p id="res-score" style="font-size: 16px; margin: 10px 0; color: #ccc;"></p>
+        <button class="btn-return" onclick="returnToDash()">RETURN TO DASHBOARD</button>
+    </div>
+</div>
+<div class="wrapper">
+    <div class="side">
+        <div class="my-info">
+            <div style="font-size: 10px; opacity:0.6;">COMMANDER (YOU)</div>
+            <div id="my-name-tag" style="color:var(--gold); margin:5px 0;">{{ session['user'] }}</div>
+            <div id="my-color-tag" style="font-size:12px;">IDENTIFYING...</div>
+        </div>
+
+        <div class="opponent-info">
+            <div style="font-size: 10px; opacity:0.6;">ADVERSARY</div>
+            <div id="opponent-name" style="color:var(--neon); margin:5px 0;">Waiting for Enemy...</div>
+            <div id="opp-color-tag" style="font-size:12px;">SCANNING...</div>
+        </div>
+
+        <div class="status-box" id="turn-display">ESTABLISHING LINK...</div>
+
+        <div style="display: flex; justify-content: space-around; margin-bottom: 20px; font-size: 18px;">
+            <div>B: <span id="b-pts">2</span></div>
+            <div>W: <span id="w-pts">2</span></div>
+        </div>
+        <a href="#" onclick="abortMission()" style="color: var(--red); text-decoration: none; font-size: 11px; font-weight: bold; border: 1px solid var(--red); padding: 8px 15px; border-radius: 5px;">ABORT BATTLE</a>
+    </div>
+
+    <div id="board"></div>
+</div>
+
+<div id="chat-box">
+    <div style="background:var(--neon); color:black; padding:5px 10px; font-size:11px; font-weight:bold;">COMMS CHANNEL</div>
+    <div id="chat-messages"></div>
+    <input type="text" id="chat-input" placeholder="Transmit message...">
+</div>
+
+<script>
+    const socket = io({
+    transports: ['websocket'],
+        reconnection: true,
+        reconnectionAttempts: Infinity,
+        reconnectionDelay: 1000
+    }); 
+    
+    const room = "{{ room }}";
+    const myName = "{{ session['user'] }}"; 
+    let board = Array(8).fill().map(() => Array(8).fill(null));
+    let myColor = null; 
+    let turn = 'black'; 
+    let gameActive = false;
+
+    socket.on('connect', () => {
+        socket.emit('join_game', { room: room });
+    });
+
+    socket.on('assign_color', (data) => {
+        myColor = data.color;
+        const oppColor = (myColor === 'black') ? 'white' : 'black';
+        
+        document.getElementById('my-color-tag').innerText = "UNIT: " + myColor.toUpperCase();
+        document.getElementById('opp-color-tag').innerText = "UNIT: " + oppColor.toUpperCase();
+        
+        if(data.opponent && data.opponent !== "Waiting...") {
+            document.getElementById('opponent-name').innerText = data.opponent;
+        }
+    });
+
+    socket.on('player_joined', (data) => {
+        if (data.count >= 2) {
+            gameActive = true;
+            init(); 
+        } else {
+            document.getElementById('turn-display').innerText = "WAITING FOR ENEMY...";
+        }
+    });
+
+    function abortMission() {
+        if (confirm('Abort current mission?')) {
+            socket.emit('leave_battle', { room: room }); 
+            window.location.href = "/dashboard";
+        }
+    }
+
+    function init() {
+        board = Array(8).fill().map(() => Array(8).fill(null));
+        board[3][3] = 'white'; board[3][4] = 'black';
+        board[4][3] = 'black'; board[4][4] = 'white';
+        render();
+    }
+
+    function render() {
+        const bDiv = document.getElementById('board'); 
+        bDiv.innerHTML = '';
+        let bc=0, wc=0;
+        
+        const turnText = document.getElementById('turn-display');
+        if (gameActive) {
+            turnText.innerText = (turn === myColor) ? ">> YOUR TURN <<" : "ENEMY TURN";
+            turnText.style.borderColor = (turn === myColor) ? "var(--gold)" : "var(--neon)";
+        }
+
+        for(let r=0; r<8; r++) {
+            for(let c=0; c<8; c++) {
+                let cell = document.createElement('div'); cell.className = 'cell';
+                if(gameActive && turn === myColor && canMove(board, r, c, myColor)) cell.classList.add('hint');
+                
+                if(board[r][c]) {
+                    let d = document.createElement('div'); d.className = `disc ${board[r][c]}`;
+                    cell.appendChild(d);
+                    board[r][c] === 'black' ? bc++ : wc++;
+                }
+                cell.onclick = () => handlePlay(r,c);
+                bDiv.appendChild(cell);
+            }
+        }
+        document.getElementById('b-pts').innerText = bc;
+        document.getElementById('w-pts').innerText = wc;
+
+        if (gameActive && !hasValidMoves(board, 'black') && !hasValidMoves(board, 'white')) {
+            endGame(bc, wc);
+        }
+    }
+
+    function canMove(b, r, c, p) {
+        if (b[r][c]) return false;
+        const opp = p === 'black' ? 'white' : 'black';
+        const dirs = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+        for (let [dr, dc] of dirs) {
+            let nr=r+dr, nc=c+dc, foundOpp=false;
+            while(nr>=0 && nr<8 && nc>=0 && nc<8 && b[nr][nc]===opp) { nr+=dr; nc+=dc; foundOpp=true; }
+            if(foundOpp && nr>=0 && nr<8 && nc>=0 && nc<8 && b[nr][nc]===p) return true;
+        }
+        return false;
+    }
+
+    function hasValidMoves(b, p) {
+        for(let r=0; r<8; r++) for(let c=0; c<8; c++) if(canMove(b, r, c, p)) return true;
+        return false;
+    }
+
+    function executeFlip(b, r, c, p) {
+        b[r][c] = p;
+        const opp = p === 'black' ? 'white' : 'black';
+        const dirs = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+        dirs.forEach(([dr, dc]) => {
+            let nr=r+dr, nc=c+dc, path=[];
+            while(nr>=0 && nr<8 && nc>=0 && nc<8 && b[nr][nc]===opp) { path.push([nr,nc]); nr+=dr; nc+=dc; }
+            if(nr>=0 && nr<8 && nc>=0 && nc<8 && b[nr][nc]===p) path.forEach(([fr,fc])=>b[fr][fc]=p);
+        });
+    }
+
+    function handlePlay(r,c) {
+        if(!gameActive || turn !== myColor || !canMove(board, r, c, myColor)) return;
+        executeFlip(board, r, c, myColor);
+        socket.emit('send_move', { room: room, r: r, c: c, color: myColor });
+        turn = (myColor === 'black') ? 'white' : 'black';
+        checkSkipTurn();
+        render();
+    }
+
+    socket.on('receive_move', (data) => {
+        executeFlip(board, data.r, data.c, data.color);
+        turn = myColor; 
+        checkSkipTurn();
+        render();
+    });
+
+    function checkSkipTurn() {
+
+    if (gameActive && !hasValidMoves(board, turn)) {
+
+        const skippedPlayer = turn;
+
+        turn = (turn === 'black') ? 'white' : 'black';
+
+        const statusBox = document.getElementById('turn-display');
+
+        statusBox.innerHTML = `
+            <div style="display:flex; flex-direction:column; align-items:center;">
+                <span style="color:var(--red); font-size:13px;">
+                    NO VALID MOVES
+                </span>
+
+                <span style="font-size:11px; opacity:0.7; margin-top:4px;">
+                    ${skippedPlayer.toUpperCase()} TURN SKIPPED
+                </span>
+            </div>
+        `;
+
+        setTimeout(() => {
+            render();
+        }, 1400);
+    }
+}
+
+   function endGame(bc, wc) {
+
+    gameActive = false;
+
+    let result = "";
+    let winText = "";
+
+    const oppName = document.getElementById('opponent-name').innerText;
+
+    if (bc > wc) {
+
+        const winner = (myColor === 'black') ? myName : oppName;
+
+        winText = `🏆 ${winner.toUpperCase()} WINS`;
+
+        result = (myColor === 'black') ? 'win' : 'loss';
+
+    }
+
+    else if (wc > bc) {
+
+        const winner = (myColor === 'white') ? myName : oppName;
+
+        winText = `🏆 ${winner.toUpperCase()} WINS`;
+
+        result = (myColor === 'white') ? 'win' : 'loss';
+
+    }
+
+    else {
+
+        winText = "🤝 MATCH DRAW";
+
+        result = 'draw';
+    }
+
+    // WINNER TEXT
+    document.getElementById('res-winner').innerText = winText;
+
+    // SCORE CARD
+    document.getElementById('res-score').innerHTML = `
+
+        <div style="
+        background:rgba(255,255,255,0.05);
+        padding:15px;
+        border-radius:12px;
+        margin-top:15px;
+        border:1px solid rgba(255,255,255,0.08);
+        ">
+
+            <div style="margin-bottom:8px;">
+                ⚫ BLACK :
+                <span style="color:var(--gold)">
+                    ${bc}
+                </span>
+            </div>
+
+            <div>
+                ⚪ WHITE :
+                <span style="color:var(--neon)">
+                    ${wc}
+                </span>
+            </div>
+
+        </div>
+    `;
+
+    // SHOW RESULT CARD
+    document.getElementById('result-modal').style.display = 'flex';
+
+    // UPDATE RANK
+    fetch('/update_rank', {
+
+        method: 'POST',
+
+        headers: {
+            'Content-Type': 'application/json'
+        },
+
+        body: JSON.stringify({
+            result: result
+        })
+
+    }).catch(err =>
+        console.error("Database Update Error:", err)
+    );
+}
+function returnToDash() {
+    window.location.href = "/dashboard";
+}
+   
+    const chatInput = document.getElementById('chat-input');
+    chatInput.addEventListener('keypress', (e) => {
+        if(e.key === 'Enter' && chatInput.value.trim() !== "") {
+            socket.emit('send_chat', { room: room, msg: chatInput.value });
+            chatInput.value = '';
+        }
+    });
+
+    socket.on('receive_chat', (data) => {
+        const msgDiv = document.getElementById('chat-messages');
+        msgDiv.innerHTML += `<div><b style="color:var(--neon)">${data.user}:</b> ${data.msg}</div>`;
+        msgDiv.scrollTop = msgDiv.scrollHeight;
+    });
+</script>
+</body>
+</html>

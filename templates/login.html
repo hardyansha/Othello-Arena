@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head><title>Othello Login</title></head>
+<body style="margin:0; background:linear-gradient(135deg,#1e7a3a,#3cb371); height:100vh; display:flex; align-items:center; justify-content:center; font-family:Arial;">
+<div style="width:350px; background:white; padding:40px; border-radius:20px; text-align:center; box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+
+    <h1 style="color:#1e7a3a; margin-bottom:10px;">OTHELLO GAME</h1>
+    <hr style="border:0; border-top:1px solid #eee; margin-bottom:20px;">
+
+    {% if message or error %}
+    <div style="background: #ffebee; color: #d32f2f; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; border: 1px solid #ffcdd2; font-weight: bold;">
+        {{ message }}{{ error }}
+    </div>
+    {% endif %}
+
+    <form action="/login" method="POST">
+        <input type="text" name="username" placeholder="Username" required 
+        style="width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box;">
+
+        <input type="password" name="password" placeholder="Password" required 
+        style="width:100%; padding:12px; margin:10px 0; border:1px solid #ddd; border-radius:8px; box-sizing:border-box;">
+
+        <div style="margin:25px 0; display: flex; align-items: center; justify-content: center; gap: 15px;">
+            <b style="font-size: 16px; color: #333;">Login as:</b>
+            <label style="display: flex; align-items: center; cursor: pointer; color: #333;">
+                <input type="radio" name="role" value="player" checked style="accent-color: #1e7a3a;"> 
+                <span style="margin-left: 5px;">Player</span>
+            </label>
+            <label style="display: flex; align-items: center; cursor: pointer; color: #333;">
+                <input type="radio" name="role" value="admin" style="accent-color: #1e7a3a;"> 
+                <span style="margin-left: 5px;">Admin</span>
+            </label>
+        </div>
+
+        <button type="submit" style="width:100%; padding:12px; border:none; border-radius:8px; background:#1e7a3a; color:white; font-size:16px; font-weight:bold; cursor:pointer;">
+            Login
+        </button>
+    </form>
+
+    <p style="margin-top:20px; color: #333;">
+        New user? <a href="/signup" style="color:#1e7a3a; text-decoration:none; font-weight:bold;">Create Account</a>
+    </p>
+</div>
+</body>
+</html>

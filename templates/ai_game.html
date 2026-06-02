@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Othello: AI Tactical Arena</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --neon: #2ecc71; --gold: #f1c40f; --bg: #050a07; }
+        body { background: radial-gradient(circle, #1a4a2e, #050a07); color: white; font-family: 'Orbitron', sans-serif; margin: 0; display: flex; height: 100vh; align-items: center; justify-content: center; overflow: hidden; }
+        .wrapper { display: flex; gap: 40px; background: rgba(0,0,0,0.6); padding: 30px; border-radius: 20px; border: 1px solid var(--neon); backdrop-filter: blur(10px); }
+        
+        /* TIMER & SCORE */
+        .side { width: 220px; text-align: center; }
+        .timer-box { background: #000; padding: 15px; border-radius: 10px; border: 2px solid var(--gold); margin-bottom: 20px; box-shadow: 0 0 15px rgba(241,196,15,0.3); }
+        #clock { font-size: 35px; color: var(--gold); text-shadow: 0 0 10px var(--gold); }
+        
+        /* BOARD */
+        #board { display: grid; grid-template-columns: repeat(8, 70px); grid-template-rows: repeat(8, 70px); gap: 4px; background: #0a3d19; padding: 10px; border-radius: 10px; border: 5px solid #052610; }
+        .cell { width: 70px; height: 70px; background: #1e7a3a; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+        .cell:hover { background: #27ae60; }
+        .disc { width: 55px; height: 55px; border-radius: 50%; transform: scale(0); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .black { background: #111; transform: scale(1); box-shadow: 0 4px 10px rgba(0,0,0,0.8); }
+        .white { background: #fff; transform: scale(1); box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+        .hint::after { content: ''; width: 12px; height: 12px; background: rgba(241, 196, 15, 0.4); border-radius: 50%; }
+
+        /* BUTTONS */
+        .controls { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .btn { padding: 10px; border: none; border-radius: 5px; cursor: pointer; font-family: 'Orbitron'; font-weight: bold; transition: 0.3s; }
+        .btn-new { background: var(--neon); color: black; }
+        .btn-back { background: #e74c3c; color: white; }
+        
+        #overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 100; flex-direction: column; align-items: center; justify-content: center; }
+    </style>
+</head>
+<body>
+
+<div id="overlay">
+    <h1 id="res-title">BATTLE ENDED</h1>
+    <p id="res-score" style="font-size: 24px;"></p>
+    <button class="btn btn-new" onclick="location.reload()">REMATCH</button>
+    <a href="/dashboard"><button class="btn btn-back" style="margin-top:10px;">BACK TO DASHBOARD</button></a>
+</div>
+
+<div class="wrapper">
+    <div class="side">
+        <div class="timer-box">
+            <div style="font-size: 10px; opacity: 0.7;">BATTLE TIME</div>
+            <div id="clock">10:00</div>
+        </div>
+        <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px;">
+            <p>YOU: <span id="b-pts">2</span></p>
+            <p>AI: <span id="w-pts">2</span></p>
+        </div>
+        <div class="controls">
+            <button class="btn btn-new" onclick="location.reload()">NEW GAME</button>
+            <a href="/dashboard"><button class="btn btn-back">BACK</button></a>
+        </div>
+        <p id="status" style="color: var(--gold); margin-top: 15px; font-size: 12px;">READY...</p>
+    </div>
+    <div id="board"></div>
+</div>
+
+<script>
+    let board = Array(8).fill().map(() => Array(8).fill(null));
+    let turn = 'black', active = true, time = 600;
+
+    function start() {
+        board[3][3] = 'white'; board[3][4] = 'black';
+        board[4][3] = 'black'; board[4][4] = 'white';
+        setInterval(() => { if(active) { time--; updateClock(); if(time<=0) end("TIME OUT"); } }, 1000);
+        render();
+    }
+
+    function updateClock() {
+        let m=Math.floor(time/60), s=time%60;
+        document.getElementById('clock').innerText = `${m}:${s<10?'0':''}${s}`;
+    }
+
+    function render() {
+        const bDiv = document.getElementById('board'); bDiv.innerHTML = '';
+        let bc=0, wc=0;
+        for(let r=0; r<8; r++) {
+            for(let c=0; c<8; c++) {
+                let cell = document.createElement('div'); cell.className = 'cell';
+                if(active && turn==='black' && can(r,c,'black')) cell.classList.add('hint');
+                if(board[r][c]) {
+                    let d = document.createElement('div'); d.className = `disc ${board[r][c]}`;
+                    cell.appendChild(d);
+                    board[r][c]==='black' ? bc++ : wc++;
+                }
+                cell.onclick = () => play(r,c);
+                bDiv.appendChild(cell);
+            }
+        }
+        document.getElementById('b-pts').innerText = bc;
+        document.getElementById('w-pts').innerText = wc;
+    }
+
+    function can(r, c, p) {
+        if (board[r][c]) return false;
+        const opp = p==='black'?'white':'black', dirs = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+        for (let [dr, dc] of dirs) {
+            let nr=r+dr, nc=c+dc, f=false;
+            while(nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===opp) { nr+=dr; nc+=dc; f=true; }
+            if(f && nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===p) return true;
+        }
+        return false;
+    }
+
+    function play(r,c) {
+        if(!active || turn!=='black' || !can(r,c,'black')) return;
+        flip(r,c,'black'); turn = 'white'; render();
+        document.getElementById('status').innerText = "AI THINKING...";
+        setTimeout(smartAI, 800);
+    }
+
+    function flip(r,c,p) {
+        board[r][c] = p;
+        const opp = p==='black'?'white':'black', dirs = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+        dirs.forEach(([dr, dc]) => {
+            let nr=r+dr, nc=c+dc, path=[];
+            while(nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===opp) { path.push([nr,nc]); nr+=dr; nc+=dc; }
+            if(nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===p) path.forEach(([fr,fc])=>board[fr][fc]=p);
+        });
+    }
+
+    // SMART AI: Corners aur Edge control karne ki koshish karega
+    function smartAI() {
+        let moves = [];
+        for(let r=0; r<8; r++) for(let c=0; c<8; c++) if(can(r,c,'white')) moves.push({r,c});
+        if(moves.length) {
+            // Priority: Corners
+            let best = moves.find(m => (m.r==0||m.r==7) && (m.c==0||m.c==7)) || moves[Math.floor(Math.random()*moves.length)];
+            flip(best.r, best.c, 'white');
+        }
+        turn = 'black'; render();
+        document.getElementById('status').innerText = "YOUR TURN";
+        if(!moves.length && !canMoves('black')) end("GAME OVER");
+    }
+
+    function canMoves(p) {
+        for(let r=0; r<8; r++) for(let c=0; c<8; c++) if(can(r,c,p)) return true;
+        return false;
+    }
+
+    function end(m) {
+        active = false;
+        let b = parseInt(document.getElementById('b-pts').innerText);
+        let w = parseInt(document.getElementById('w-pts').innerText);
+        document.getElementById('res-title').innerText = b>w?"VICTORY!":"DEFEAT!";
+        document.getElementById('res-score').innerText = `You: ${b} | AI: ${w}`;
+        document.getElementById('overlay').style.display = 'flex';
+    }
+    start();
+</script>
+</body>
+</html>

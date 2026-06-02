@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Othello: Classic Arena</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --neon: #2ecc71; --gold: #f1c40f; --bg: #050a07; --red: #e74c3c; }
+        body { background: radial-gradient(circle, #1a4a2e, #050a07); color: white; font-family: 'Orbitron', sans-serif; margin: 0; display: flex; height: 100vh; align-items: center; justify-content: center; overflow: hidden; }
+        .wrapper { display: flex; gap: 40px; background: rgba(0,0,0,0.6); padding: 30px; border-radius: 20px; border: 1px solid var(--neon); backdrop-filter: blur(10px); }
+        
+        .side { width: 240px; text-align: center; }
+        .timer-box { background: #000; padding: 15px; border-radius: 10px; border: 2px solid var(--gold); margin-bottom: 20px; box-shadow: 0 0 15px rgba(241,196,15,0.3); }
+        #clock { font-size: 35px; color: var(--gold); text-shadow: 0 0 10px var(--gold); }
+        
+       
+        .score-container { background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; margin-bottom: 15px; border: 1px solid rgba(255,255,255,0.1); }
+        .player-row { display: flex; align-items: center; justify-content: space-between; padding: 8px; border-radius: 8px; transition: 0.4s; margin-bottom: 5px; }
+        .active-turn { background: rgba(46, 204, 113, 0.2); border: 1px solid var(--neon); box-shadow: 0 0 10px var(--neon); }
+        .active-cpu { background: rgba(255, 255, 255, 0.1); border: 1px solid white; box-shadow: 0 0 10px white; }
+
+         #board{
+    display:grid;
+    grid-template-columns:repeat(8,70px);
+    grid-template-rows:repeat(8,70px);
+    gap:4px;
+
+    padding:12px;
+
+    background:#0f3d22;
+
+    border-radius:18px;
+
+    border:2px solid rgba(46,204,113,0.25);
+
+    box-shadow:
+    0 0 20px rgba(0,0,0,0.45);
+
+    position:relative;
+}
+.cell{
+    width:70px;
+    height:70px;
+
+    background:#1d7a42;
+
+    border-radius:8px;
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    cursor:pointer;
+
+    transition:0.2s ease;
+}
+
+.cell:hover{
+    background:#24914e;
+}
+                    
+        .disc { width: 55px; height: 55px; border-radius: 50%; transform: scale(0); transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .black { background: #111; transform: scale(1); box-shadow: 0 4px 10px rgba(0,0,0,0.8); border: 1px solid #333; }
+        .white { background: #fff; transform: scale(1); box-shadow: 0 4px 10px rgba(0,0,0,0.3); border: 1px solid #ddd; }
+        .hint::after { content: ''; width: 12px; height: 12px; background: rgba(241, 196, 15, 0.4); border-radius: 50%; }
+
+        .controls { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .btn { padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-family: 'Orbitron'; font-weight: bold; transition: 0.3s; font-size: 12px; }
+        .btn-new { background: var(--neon); color: black; }
+        .btn-new:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--neon); }
+        .btn-back { background: var(--red); color: white; text-decoration: none; text-align: center; }
+        .btn-back:hover { transform: scale(1.05); box-shadow: 0 0 15px var(--red); }
+        
+        .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
+        .menu-card { background: #0a150f; border: 2px solid var(--neon); padding: 40px; border-radius: 20px; text-align: center; box-shadow: 0 0 30px rgba(46, 204, 113, 0.2); min-width: 300px; }
+        
+        .color-btns { display: flex; gap: 15px; justify-content: center; margin-top: 25px; }
+        .btn-black { background: #111; color: white; border: 2px solid #555; padding: 15px 20px; }
+        .btn-white { background: #fff; color: black; border: 2px solid #ddd; padding: 15px 20px; }
+        .btn-black:hover, .btn-white:hover { border-color: var(--neon); transform: translateY(-5px); box-shadow: 0 5px 15px var(--neon); }
+        .menu-card{
+
+    background:
+    linear-gradient(
+    145deg,
+    rgba(17,25,20,0.95),
+    rgba(6,12,8,0.95));
+
+    border:1px solid rgba(46,204,113,0.25);
+
+    padding:45px;
+
+    border-radius:28px;
+
+    text-align:center;
+
+    min-width:380px;
+
+    backdrop-filter:blur(18px);
+
+    box-shadow:
+    0 0 30px rgba(46,204,113,0.15),
+    0 20px 45px rgba(0,0,0,0.7),
+    inset 0 0 10px rgba(255,255,255,0.03);
+
+    animation:popUp 0.35s ease;
+}
+        .winner-card{
+            min-width: 380px;
+            padding: 45px;
+            border-radius: 25px;
+
+            background:
+            linear-gradient(145deg,#0f1f15,#07110b);
+
+            border: 2px solid rgba(46,204,113,0.4);
+
+            box-shadow:
+            0 0 30px rgba(46,204,113,0.2),
+            0 15px 40px rgba(0,0,0,0.6);
+        }
+
+        #winner-title{
+            font-size: 38px;
+            margin-bottom: 15px;
+            color: #2ecc71;
+        }
+
+        .winner-disc{
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 20px auto;
+        }
+
+        .winner-player{
+            background: #111;
+            border: 3px solid #444;
+
+            box-shadow:
+            inset 0 0 10px rgba(255,255,255,0.05),
+            0 0 20px rgba(0,0,0,0.8);
+        }
+
+        .winner-cpu{
+            background: white;
+            border: 3px solid #ddd;
+
+            box-shadow:
+            0 0 20px rgba(255,255,255,0.6);
+        }
+
+        #winner-message{
+            font-size: 18px;
+            color: #ddd;
+            margin-bottom: 25px;
+        }
+
+        .final-score{
+            font-size: 45px;
+            color: #f1c40f;
+            margin-bottom: 30px;
+
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .winner-buttons{
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        @keyframes popUp{
+
+    from{
+        opacity:0;
+        transform:
+        scale(0.8)
+        translateY(20px);
+    }
+
+    to{
+        opacity:1;
+        transform:
+        scale(1)
+        translateY(0);
+    }
+}
+    </style>
+</head>
+<body>
+
+<div id="color-modal" class="overlay" style="display: flex;">
+    <div class="menu-card" style="border-color: var(--gold); box-shadow: 0 0 30px rgba(241,196,15,0.2);">
+        <h2 style="color: var(--gold); margin-top: 0;">Choose Your Disc</h2>
+        <p style="font-size: 12px; opacity: 0.7;">Black always moves first.</p>
+        <p id="level-display" style="color: var(--red); font-weight: bold; margin-top: 5px; font-size: 14px;"></p>
+        <div class="color-btns">
+            <button class="btn btn-black" onclick="chooseColor('black')">PLAY as BLACK</button>
+            <button class="btn btn-white" onclick="chooseColor('white')">PLAY as WHITE</button>
+        </div>
+    </div>
+</div>
+
+<div id="result-modal" class="overlay">
+    <div class="menu-card winner-card">
+
+        <h1 id="winner-title">GAME OVER</h1>
+
+        <div class="winner-disc" id="winner-disc"></div>
+
+        <p id="winner-message">Winner: Player</p>
+
+        <div class="final-score">
+            <span id="final-player-score">0</span>
+            <span>:</span>
+            <span id="final-cpu-score">0</span>
+        </div>
+
+        <div class="winner-buttons">
+            <button class="btn btn-new" onclick="location.reload()">
+                NEW GAME
+            </button>
+
+            <a href="/dashboard" class="btn btn-back">
+                BACK TO DASHBOARD
+            </a>
+        </div>
+
+    </div>
+</div>
+
+<div class="wrapper">
+    <div class="side">
+        <div class="timer-box">
+            <div style="font-size: 10px; opacity: 0.7;">PRACTICE TIME</div>
+            <div id="clock">10:00</div>
+        </div>
+
+        <div class="score-container">
+            <div id="p1-row" class="player-row">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div id="my-disc-icon" class="disc black" style="width:20px; height:20px;"></div>
+                    <span style="font-size: 12px;">YOU</span>
+                </div>
+                <span id="b-pts">2</span>
+            </div>
+            <div id="p2-row" class="player-row">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div id="cpu-disc-icon" class="disc white" style="width:20px; height:20px;"></div>
+                    <span style="font-size: 12px;">CPU</span>
+                </div>
+                <span id="w-pts">2</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-new" onclick="location.reload()">RESET BOARD</button>
+            <a href="/dashboard" class="btn btn-back">EXIT GAME</a>
+        </div>
+        <p id="status" style="color: var(--gold); margin-top: 15px; font-size: 12px; letter-spacing: 1px;">AWAITING START</p>
+    </div>
+    <div id="board"></div>
+</div>
+
+<script>
+    
+    const urlParams = new URLSearchParams(window.location.search);
+    const aiLevel = urlParams.get('level') || 'easy';
+    document.getElementById('level-display').innerText = `DIFFICULTY: ${aiLevel.toUpperCase()}`;
+
+    let board = Array(8).fill().map(() => Array(8).fill(null));
+    let turn = 'black', active = false, time = 600;
+    let playerColor = 'black';
+    let cpuColor = 'white';
+
+    function chooseColor(color) {
+        playerColor = color;
+        cpuColor = (color === 'black') ? 'white' : 'black';
+        
+        document.getElementById('my-disc-icon').className = `disc ${playerColor}`;
+        document.getElementById('cpu-disc-icon').className = `disc ${cpuColor}`;
+        
+        document.getElementById('color-modal').style.display = 'none';
+        active = true;
+        start();
+
+        if (cpuColor === 'black') {
+            document.getElementById('status').innerText = "CPU THINKING...";
+            setTimeout(cpuMove, 800);
+        } else {
+            document.getElementById('status').innerText = "YOUR TURN";
+        }
+    }
+
+    function start() {
+        board[3][3] = 'white'; board[3][4] = 'black';
+        board[4][3] = 'black'; board[4][4] = 'white';
+        setInterval(() => { if(active) { time--; updateClock(); if(time<=0) end("TIME OUT"); } }, 1000);
+        render();
+    }
+
+    function updateClock() {
+        let m=Math.floor(time/60), s=time%60;
+        document.getElementById('clock').innerText = `${m}:${s<10?'0':''}${s}`;
+    }
+
+    function render() {
+        const bDiv = document.getElementById('board'); bDiv.innerHTML = '';
+        let bCount=0, wCount=0;
+        
+        const p1 = document.getElementById('p1-row');
+        const p2 = document.getElementById('p2-row');
+        if(turn === playerColor) {
+            p1.classList.add('active-turn'); p2.classList.remove('active-cpu');
+            if(active) document.getElementById('status').innerText = "YOUR TURN";
+        } else {
+            p2.classList.add('active-cpu'); p1.classList.remove('active-turn');
+        }
+
+        for(let r=0; r<8; r++) {
+            for(let c=0; c<8; c++) {
+                let cell = document.createElement('div'); cell.className = 'cell';
+                
+                if(active && turn === playerColor && can(r, c, playerColor)) {
+                    if (aiLevel !== 'hard') {
+                        cell.classList.add('hint');
+                    }
+                }
+                
+                if(board[r][c]) {
+                    let d = document.createElement('div'); d.className = `disc ${board[r][c]}`;
+                    cell.appendChild(d);
+                    board[r][c]==='black' ? bCount++ : wCount++;
+                }
+                cell.onclick = () => play(r,c);
+                bDiv.appendChild(cell);
+            }
+        }
+        
+        let pPts = (playerColor === 'black') ? bCount : wCount;
+        let cPts = (cpuColor === 'black') ? bCount : wCount;
+        
+        document.getElementById('b-pts').innerText = pPts;
+        document.getElementById('w-pts').innerText = cPts;
+    }
+
+    function can(r, c, p) {
+        if (board[r][c]) return false;
+        const opp = p==='black'?'white':'black', dirs = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+        for (let [dr, dc] of dirs) {
+            let nr=r+dr, nc=c+dc, f=false;
+            while(nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===opp) { nr+=dr; nc+=dc; f=true; }
+            if(f && nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===p) return true;
+        }
+        return false;
+    }
+
+    function getFlipCount(r, c, p) {
+        let count = 0;
+        const opp = p==='black'?'white':'black', dirs = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+        dirs.forEach(([dr, dc]) => {
+            let nr=r+dr, nc=c+dc, pathCount=0;
+            while(nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===opp) { pathCount++; nr+=dr; nc+=dc; }
+            if(pathCount > 0 && nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===p) count += pathCount;
+        });
+        return count;
+    }
+
+    function play(r,c) {
+        if(!active || turn !== playerColor || !can(r, c, playerColor)) return;
+        flip(r, c, playerColor); 
+        turn = cpuColor; 
+        render();
+        
+        document.getElementById('status').innerText = "CPU THINKING...";
+        setTimeout(cpuMove, 800);
+    }
+
+    function flip(r,c,p) {
+        board[r][c] = p;
+        const opp = p==='black'?'white':'black', dirs = [[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
+        dirs.forEach(([dr, dc]) => {
+            let nr=r+dr, nc=c+dc, path=[];
+            while(nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===opp) { path.push([nr,nc]); nr+=dr; nc+=dc; }
+            if(nr>=0 && nr<8 && nc>=0 && nc<8 && board[nr][nc]===p) path.forEach(([fr,fc])=>board[fr][fc]=p);
+        });
+    }
+
+    function cpuMove() {
+        if(!active) return;
+        let moves = [];
+        for(let r=0; r<8; r++) {
+            for(let c=0; c<8; c++) {
+                if(can(r, c, cpuColor)) {
+                    moves.push({r: r, c: c, flips: getFlipCount(r, c, cpuColor)});
+                }
+            }
+        }
+        
+        if(moves.length) {
+            let bestMove;
+            
+            if (aiLevel === 'easy') {
+               
+                bestMove = moves[Math.floor(Math.random()*moves.length)];
+            } 
+            else if (aiLevel === 'medium') {
+                
+                moves.sort((a, b) => b.flips - a.flips);
+                bestMove = moves[0];
+            } 
+            else if (aiLevel === 'hard') {
+                
+                const weights = [
+                    [120, -20,  20,   5,   5,  20, -20, 120],
+                    [-20, -40,  -5,  -5,  -5,  -5, -40, -20],
+                    [  20,  -5,  15,   3,   3,  15,  -5,  20],
+                    [   5,  -5,   3,   3,   3,   3,  -5,   5],
+                    [   5,  -5,   3,   3,   3,   3,  -5,   5],
+                    [  20,  -5,  15,   3,   3,  15,  -5,  20],
+                    [-20, -40,  -5,  -5,  -5,  -5, -40, -20],
+                    [120, -20,  20,   5,   5,  20, -20, 120]
+                ];
+                
+                moves.forEach(m => {
+                    m.score = weights[m.r][m.c] + (m.flips * 2); 
+                });
+                moves.sort((a, b) => b.score - a.score);
+                bestMove = moves[0];
+            }
+
+            flip(bestMove.r, bestMove.c, cpuColor);
+        }
+        
+        turn = playerColor; 
+        render();
+        
+        if(!canMoves(playerColor) && !canMoves(cpuColor)) {
+            end("GAME OVER");
+        } else if(!canMoves(playerColor)) {
+            document.getElementById('status').innerText = "NO MOVES! CPU AGAIN";
+            turn = cpuColor; 
+            setTimeout(cpuMove, 1000);
+        }
+    }
+
+    function canMoves(p) {
+        for(let r=0; r<8; r++) for(let c=0; c<8; c++) if(can(r,c,p)) return true;
+        return false;
+    }
+
+    function end() {
+
+    active = false;
+
+    let blackPts = 0;
+    let whitePts = 0;
+
+    for(let r=0; r<8; r++) {
+        for(let c=0; c<8; c++) {
+
+            if(board[r][c] === 'black') blackPts++;
+            if(board[r][c] === 'white') whitePts++;
+
+        }
+    }
+
+    let pPts = playerColor === 'black'
+        ? blackPts
+        : whitePts;
+
+    let cPts = cpuColor === 'black'
+        ? blackPts
+        : whitePts;
+
+    const modal = document.getElementById('result-modal');
+
+    const title = document.getElementById('winner-title');
+
+    const msg = document.getElementById('winner-message');
+
+    const disc = document.getElementById('winner-disc');
+
+    document.getElementById('final-player-score').innerText = pPts;
+
+    document.getElementById('final-cpu-score').innerText = cPts;
+
+    disc.className = 'winner-disc';
+
+    if(pPts > cPts){
+
+        title.innerText = "YOU WIN!";
+        title.style.color = "#2ecc71";
+
+        msg.innerText = "Winner: Player";
+
+        disc.classList.add('winner-player');
+
+    }
+
+    else if(cPts > pPts){
+
+        title.innerText = "CPU WINS!";
+        title.style.color = "#e74c3c";
+
+        msg.innerText = "Winner: CPU";
+
+        disc.classList.add('winner-cpu');
+
+    }
+
+    else{
+
+        title.innerText = "DRAW!";
+        title.style.color = "#f1c40f";
+
+        msg.innerText = "Nobody Wins";
+
+    }
+
+    modal.style.display = "flex";
+}
+</script>
+</body>
+</html>
